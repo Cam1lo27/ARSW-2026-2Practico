@@ -16,7 +16,9 @@
  */
 package edu.eci.arsw.myrestaurant.restcontrollers;
 
+import edu.eci.arsw.myrestaurant.beans.impl.BasicBillCalculator;
 import edu.eci.arsw.myrestaurant.model.Order;
+import edu.eci.arsw.myrestaurant.services.OrderServicesException;
 import edu.eci.arsw.myrestaurant.model.ProductType;
 import edu.eci.arsw.myrestaurant.model.RestaurantProduct;
 import edu.eci.arsw.myrestaurant.services.RestaurantOrderServicesStub;
@@ -40,13 +42,24 @@ public class OrdersAPIController {
 
     RestaurantOrderServicesStub services = new RestaurantOrderServicesStub();
 
+    public OrdersAPIController() {
+        services.setBillCalculator(new BasicBillCalculator());
+    }
+
     @RequestMapping(method = RequestMethod.GET)
     public ResponseEntity<?> getOrders() {
-        Map<Integer, Order> orders = new Hashtable<>();
-        for (Integer table : services.getTablesWithOrders()) {
-            orders.put(table, services.getTableOrder(table));
+        try {
+            Map<Integer, Map<String, Object>> orders = new Hashtable<>();
+            for (Integer table : services.getTablesWithOrders()) {
+                Map<String, Object> data = new Hashtable<>();
+                data.put("products", services.getTableOrder(table).getOrderAmountsMap());
+                data.put("total", services.calculateTableBill(table));
+                orders.put(table, data);
+            }
+            return new ResponseEntity<>(orders, HttpStatus.OK);
+        } catch (OrderServicesException e) {
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
         }
-        return new ResponseEntity<>(orders, HttpStatus.OK);
     }
 
 }
