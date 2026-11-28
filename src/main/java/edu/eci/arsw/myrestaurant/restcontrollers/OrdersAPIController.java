@@ -34,7 +34,19 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * @author hcadavid
  */
+@RestController
+@RequestMapping(value = "/orders")
 public class OrdersAPIController {
 
-    
+    RestaurantOrderServicesStub services = new RestaurantOrderServicesStub();
+
+    @RequestMapping(method = RequestMethod.GET)
+    public ResponseEntity<?> getOrders() {
+        Map<Integer, Order> orders = new Hashtable<>();
+        for (Integer table : services.getTablesWithOrders()) {
+            orders.put(table, services.getTableOrder(table));
+        }
+        return new ResponseEntity<>(orders, HttpStatus.OK);
+    }
+
 }
